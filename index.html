@@ -152,7 +152,9 @@
   }
   async function cozucuyuHazirla(hamAnahtar) {
     if (!('serviceWorker' in navigator)) throw new Error('destek');
-    const kayit = await navigator.serviceWorker.register('sw.js', { scope: './' });
+    // Bazı gömülü tarayıcılar (uygulama içi pencereler) arka plan çözücüsüne izin vermez.
+    let kayit;
+    try { kayit = await navigator.serviceWorker.register('sw.js', { scope: './' }); } catch { throw new Error('destek'); }
     await navigator.serviceWorker.ready;
     const calisan = kayit.active;
     await mesajGonder(calisan, { tur: 'anahtar', anahtar: hamAnahtar });
@@ -204,7 +206,9 @@
 
   $('form').addEventListener('submit', async (olay) => {
     olay.preventDefault();
-    const sifre = $('sifre').value;
+    // Büyük-küçük harf ve baştaki/sondaki boşluk önemsenmez (Caps Lock, telefonun ilk harfi
+    // büyütmesi). Yayın betiği şifreyi aynı biçime getirerek kilitler.
+    const sifre = $('sifre').value.trim().toLocaleLowerCase('tr');
     if (!sifre) { hataGoster('Lütfen şifreyi yazın.'); return; }
     const dugme = $('ac');
     dugme.disabled = true; dugme.classList.add('bekliyor'); $('ac-yazi').textContent = 'Açılıyor…';
@@ -218,7 +222,7 @@
       sessionStorage.removeItem(KAYIT); localStorage.removeItem(KAYIT);
       dugme.disabled = false; dugme.classList.remove('bekliyor'); $('ac-yazi').textContent = 'Sunumu aç';
       if (e.message === 'yanlis') { hataGoster('Şifre yanlış. Lütfen tekrar deneyin.'); $('sifre').select(); }
-      else if (e.message === 'destek') hataGoster('Bu tarayıcı desteklemiyor. Chrome, Edge veya Safari kullanın.');
+      else if (e.message === 'destek') hataGoster('Şifre doğru, ama bu pencere sunumu açamıyor. Adresi Chrome, Edge veya Safari\'de açın.');
       else hataGoster('Bağlantı sorunu. İnterneti kontrol edip tekrar deneyin.');
     }
   });
